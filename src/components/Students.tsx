@@ -1,4 +1,5 @@
 "use client";
+import { useEntryToast } from "./EntryToast";
 import Link from "next/link";
 import { Skeleton } from "./Loading";
 import { useEffect, useState, useRef } from "react";
@@ -69,6 +70,9 @@ function SimilarWarning({ name }: { name?: string }) {
   ) : null;
 }
 export function Students() {
+  const { ask, notify, toast } = useEntryToast();
+  const [deleting, setDeleting] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState({ fullName: "", birthYear: "" });
   const [importError, setImportError] = useState("");
@@ -82,6 +86,33 @@ export function Students() {
     [error, setError] = useState("");
   const [importInfo, setImportInfo] = useState("");
   const [importing, setImporting] = useState(false);
+  useEffect(() => {
+    const panel = dialog.current;
+    if (!importOpen || !panel) return;
+    panel.showModal();
+    return () => panel.close();
+  }, [importOpen]);
+
+  async function removeStudent(student: Student) {
+    const confirmed = await ask({
+      title: student.fullName + " silinsin mi?",
+      detail: "Bu öğrenci ve tüm geçmiş puan kayıtları kalıcı olarak silinecek.",
+      action: "Kalıcı Sil",
+      danger: true,
+    });
+    if (!confirmed) return;
+    setDeleting(true);
+    try {
+      await api(`/api/students/${student._id}`, "DELETE");
+      setRows((current) => current.filter((row) => row._id !== student._id));
+      notify("Öğrenci ve puan kayıtları silindi.");
+    } catch (error) {
+      notify((error as Error).message, true);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   async function refresh() {
     try {
       const [students, config] = await Promise.all([
@@ -190,13 +221,14 @@ export function Students() {
   }
   return (
     <>
+      {toast}
       {importInfo && <p role="status">{importInfo}</p>}
       <div className="pagehead">
         <div>
           <p className="eyebrow">SPORCU ARŞİVİ</p>
           <h1>Öğrenciler</h1>
         </div>
-        <button onClick={() => dialog.current?.showModal()}>
+        <button onClick={() => setImportOpen(true)}>
           Toplu içe aktar
         </button>
       </div>
@@ -261,7 +293,10 @@ export function Students() {
         <button className="primary">Öğrenci Ekle</button>
         <SimilarWarning name={addWarning} />
       </form>
-      <dialog
+      {importOpen && <dialog
+        onClose={(event) => {
+          if (!event.currentTarget.open) setImportOpen(false);
+        }}
         ref={dialog}
         className="panel import-dialog"
         aria-labelledby="import-title"
@@ -390,7 +425,7 @@ export function Students() {
             </button>
           </>
         )}
-      </dialog>
+      </dialog>}
       <div className="toolbar">
         <input
           placeholder="Öğrenci ara"
@@ -477,6 +512,13 @@ export function Students() {
                       }}
                     >
                       {s.active ? "Pasife al" : "Aktifleştir"}
+                    </button>{" "}
+                    <button
+                      className="btn-danger"
+                      disabled={deleting}
+                      onClick={() => removeStudent(s)}
+                    >
+                      Sil
                     </button>
                   </td>
                 </tr>

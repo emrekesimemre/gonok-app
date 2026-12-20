@@ -225,6 +225,19 @@ async function handle(req: NextRequest, ctx: Ctx) {
     if (path[0] === "students" && path.length === 2) {
       if (!ObjectId.isValid(path[1])) return fail("Geçersiz öğrenci.", 404);
       const id = new ObjectId(path[1]);
+      if (method === "DELETE") {
+        const deleted = await db.client.withSession((session) =>
+          session.withTransaction(async () => {
+            const result = await students.deleteOne({ _id: id }, { session });
+            if (!result.deletedCount) return false;
+            await scores.deleteMany({ studentId: id }, { session });
+            return true;
+          }),
+        );
+        return deleted
+          ? NextResponse.json({ ok: true })
+          : fail("Öğrenci bulunamadı.", 404);
+      }
       if (method === "GET") {
         const student = await students.findOne({ _id: id });
         if (!student) return fail("Öğrenci bulunamadı.", 404);
@@ -349,3 +362,4 @@ export const POST = handle;
 export const PUT = handle;
 
 export const PATCH = handle;
+export const DELETE = handle;

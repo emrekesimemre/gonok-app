@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CircleCheck, CircleAlert, X } from "lucide-react";
 
-type Question = { title: string; detail: string; action: string };
+type Question = { title: string; detail: string; action: string; danger?: boolean };
 type Notice = { message: string; error: boolean };
 
 export function useEntryToast() {
@@ -118,7 +118,7 @@ function Confirmation({
           </button>
           <button
             type="button"
-            className="btn-primary"
+            className={question.danger ? "btn-danger" : "btn-primary"}
             onClick={() => answer(true)}
           >
             {question.action}

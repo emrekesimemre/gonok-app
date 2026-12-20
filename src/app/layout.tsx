@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   title: "Gönok",
   description: "Haftalık okçuluk puanları",
   appleWebApp: { capable: true },
-  icons: { apple: "/icons/apple-touch-icon.png" },
+  icons: { apple: "/apple-touch-icon.png?v=2" },
 };
 export const viewport: Viewport = {
   themeColor: "#0E1D73",

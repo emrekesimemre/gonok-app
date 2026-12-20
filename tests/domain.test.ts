@@ -282,3 +282,19 @@ test("Haftalık fark son eşleşen atışı, rekor tüm eşleşen geçmişi kull
   assert.equal(compare("a", "3_spot", 0).difference, 0);
   assert.equal(compare("b", "10_ring", 200).difference, null);
 });
+import { reportGender } from "../src/lib/report";
+
+test("Poster ve Excel cinsiyet etiketleri kategoriye göre eşleşir", () => {
+  for (const { key } of defaultCategories) {
+    assert.deepEqual(reportGender("M", key), {
+      label: "Erkek",
+      heading: "ERKEKLER",
+    });
+    assert.deepEqual(
+      reportGender("F", key),
+      key === "genc"
+        ? { label: "Kadın", heading: "KADINLAR" }
+        : { label: "Kız", heading: "KIZLAR" },
+    );
+  }
+});

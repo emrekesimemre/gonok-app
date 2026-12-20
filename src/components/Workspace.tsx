@@ -976,12 +976,12 @@ export function Report({
           <div className="posterbody">
             {(["M", "F"] as const).map((gender) => (
               <div key={gender}>
-                <h2>{gender === "M" ? "ERKEKLER" : "KIZLAR"}</h2>
                 {groups
                   .filter((group) => group.gender === gender)
-                  .map(({ cat, ranks }) => {
+                  .map(({ cat, ranks, heading }, index, column) => {
                     return (
                       <section key={cat.key}>
+                        {column[index - 1]?.heading !== heading && <h2>{heading}</h2>}
                         <h3>
                           {cat.label.toLocaleUpperCase("tr-TR")}
                           <span>

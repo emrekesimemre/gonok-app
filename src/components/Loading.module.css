@@ -2,6 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 100;
+  pointer-events: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -13,9 +14,6 @@
   animation: reveal 240ms ease-out 850ms forwards;
 }
 .splash > * { position:relative; }
-:global(body):has(:global(.login)) .splash {
-  pointer-events: none;
-}
 :global(body):has(:global(.login) input:focus) .splash,
 :global(body):has(:focus-visible) .splash {
   visibility: hidden;

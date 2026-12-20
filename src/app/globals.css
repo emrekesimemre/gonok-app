@@ -55,6 +55,7 @@ a {
 }
 .poster {
   width: 1080px;
+  min-width: 1080px;
   margin-inline: auto;
   background: white;
   color: var(--ink-primary);
@@ -110,12 +111,21 @@ a {
 }
 .posterrow {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 48px 64px 58px;
-  gap: 6px;
+  grid-template-columns: 40px minmax(0, 1fr) 48px 64px 58px;
+  gap: 8px;
   align-items: center;
   padding: 9px 5px;
   border-bottom: 1px solid var(--border-subtle);
   font-size: 13px;
+}
+.posterrow > :first-child {
+  white-space: nowrap;
+}
+.posterrow > :nth-child(2) {
+  min-width: 0;
+}
+.posterbody section + section h2 {
+  margin-top: 24px;
 }
 .posterrow strong {
   overflow-wrap: anywhere;
@@ -998,6 +1008,18 @@ td input.score {
 .add-student :is(input, select, button) {
   height: 40px;
 }
+.btn-danger {
+  color: white;
+  background: var(--negative);
+  border-color: var(--negative);
+}
+.btn-danger:hover {
+  background: #a1271d;
+}
+.import-dialog:not([open]) {
+  display: none;
+  pointer-events: none;
+}
 .import-dialog {
   margin: auto;
   width: min(1100px, calc(100% - 32px));
@@ -1089,4 +1111,22 @@ td input.score {
 @media (max-width: 767.98px) {
   .entry-toast { right: 16px; }
   .entry-toast button { min-height: 44px; }
+}
+
+@media (max-width: 767.98px), (pointer: coarse), (display-mode: standalone) {
+  html:has(.app-header) {
+    overscroll-behavior-y: contain;
+  }
+}
+.pull-indicator {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  pointer-events: none;
+  padding: 8px 16px;
+  border-radius: 20px;
+  background: var(--brand);
+  color: white;
 }

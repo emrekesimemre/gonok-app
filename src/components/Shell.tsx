@@ -1,3 +1,4 @@
+import { PullToRefresh } from "./PullToRefresh";
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { Brand } from "./Brand";
@@ -22,7 +23,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </form>
         </div>
       </header>
-      <main className="app-content">{children}</main>
+      <PullToRefresh>{children}</PullToRefresh>
     </>
   );
 }

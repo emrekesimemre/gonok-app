@@ -89,6 +89,13 @@ export function weeklyComparison({
   };
 }
 
+export function reportGender(gender: Student["gender"], categoryKey: string) {
+  if (gender === "M") return { label: "Erkek", heading: "ERKEKLER" };
+  return categoryKey === "genc"
+    ? { label: "Kadın", heading: "KADINLAR" }
+    : { label: "Kız", heading: "KIZLAR" };
+}
+
 export function reportGroups(data: Data) {
   const { week, scores, students, settings } = data;
   const people = new Map(students.map((s) => [s._id, s]));
@@ -114,7 +121,7 @@ export function reportGroups(data: Data) {
       const group = entries.filter(
         (e) => e.gender === gender && e.categorySnapshot === cat.key,
       );
-      return group.length ? [{ gender, cat, ranks: rankByBow(group) }] : [];
+      return group.length ? [{ gender, cat, ...reportGender(gender, cat.key), ranks: rankByBow(group) }] : [];
     }),
   );
 }

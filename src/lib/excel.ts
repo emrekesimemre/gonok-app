@@ -33,12 +33,12 @@ export async function resultsWorkbook(data: Data) {
     };
     cell.alignment = { vertical: "middle", horizontal: "center" };
   });
-  for (const { cat, gender, ranks } of reportGroups(data)) {
+  for (const { cat, label, ranks } of reportGroups(data)) {
     for (const r of [...ranks.recurve, ...ranks.compound]) {
       // ExcelJS stores primitive strings as text, including names starting with =, +, - or @.
       const row = sheet.addRow([
         String(cat.label),
-        gender === "M" ? "Erkek" : "Kız",
+        label,
         r.bowType === "compound" ? "Makaralı yay" : "Klasik yay",
         r.rank,
         String(r.fullName),
