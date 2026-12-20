@@ -1,4 +1,5 @@
 import { Splash } from "@/components/Loading";
+import { WebAnalytics } from "@/components/WebAnalytics";
 import { getLogo } from "@/lib/logo";
 import type { Metadata, Viewport } from "next";
 import {
@@ -45,6 +46,7 @@ export default function RootLayout({
       <body>
         <Splash logo={getLogo()} />
         {children}
+        <WebAnalytics />
       </body>
     </html>
   );
