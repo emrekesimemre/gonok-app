@@ -350,6 +350,9 @@ label {
   align-items: center;
   min-width: 0;
 }
+.app-shell > .app-tabs {
+  display: none;
+}
 .app-header {
   height: 56px;
   background: white;
@@ -878,16 +881,29 @@ td input.score {
   .app-content {
     padding-inline: 16px;
   }
+  /* Keep the tab bar outside the scrolling region on mobile WebKit. */
+  .app-shell {
+    height: 100vh;
+    height: 100dvh;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-scroll {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding-block: 12px;
+  }
   .app-content {
-    padding-block: 24px calc(96px + env(safe-area-inset-bottom));
+    padding-block: 24px;
   }
-  html {
-    scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  .app-shell :is(input:not([type="checkbox"]), select, textarea) {
+    font-size: 16px;
   }
-  .app-tabs {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 40;
+  .header-inner .app-tabs {
+    display: none;
+  }
+  .app-shell > .app-tabs {
     height: auto;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
