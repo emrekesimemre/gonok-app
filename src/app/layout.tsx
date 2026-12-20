@@ -1,3 +1,5 @@
+import { Splash } from "@/components/Loading";
+import { getLogo } from "@/lib/logo";
 import type { Metadata, Viewport } from "next";
 import {
   Barlow_Condensed,
@@ -40,7 +42,10 @@ export default function RootLayout({
       lang="tr"
       className={`${heading.variable} ${sans.variable} ${mono.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        <Splash logo={getLogo()} />
+        {children}
+      </body>
     </html>
   );
 }

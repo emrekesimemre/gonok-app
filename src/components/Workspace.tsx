@@ -1,4 +1,5 @@
 "use client";
+import { Skeleton } from "./Loading";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { categoryChecks } from "@/lib/validation";
@@ -199,6 +200,7 @@ export function Entry() {
       new Intl.Collator("tr").compare(a.fullName, b.fullName)
     );
   });
+  if (loading) return <Skeleton page="entry" />;
   const visible = new Set(
     sorted
       .filter(
@@ -227,7 +229,6 @@ export function Entry() {
           {error}
         </p>
       )}
-      {loading && <p role="status">Haftalar yükleniyor…</p>}
       {!weeks.length && defaults && (
         <section className="panel empty-week">
           <span className="calendar">
@@ -322,6 +323,7 @@ export function Entry() {
           </button>
         </form>
       )}
+      {key && !error && data?.week.weekKey !== key && <Skeleton page="scores" />}
       {data && compare && data.week.weekKey === key && (
         <>
           <div className="stats">
@@ -638,7 +640,7 @@ export function SettingsPage() {
       .then(setSettings)
       .catch((e) => setMessage(e.message));
   }, []);
-  if (!settings) return <p>{message || "Yükleniyor…"}</p>;
+  if (!settings) return message ? <p role="alert" className="error">{message}</p> : <Skeleton page="settings" />;
   const checks = categoryChecks(settings.categories);
   function cat(i: number, patch: Partial<Category>) {
     setMessage("");
@@ -874,7 +876,7 @@ export function Report({
     }
     void load();
   }, [weekKey]);
-  if (!data) return <p>{error || "Yükleniyor…"}</p>;
+  if (!data) return error ? <p role="alert">{error}</p> : <Skeleton page="report" />;
   const groups = reportGroups(data);
   const entries = groups.flatMap(({ ranks }) => [
     ...ranks.recurve,

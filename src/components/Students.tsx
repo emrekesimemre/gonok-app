@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { Skeleton } from "./Loading";
 import { useEffect, useState, useRef } from "react";
 import {
   cleanBowName,
@@ -143,6 +145,7 @@ export function Students() {
   function patch(id: string, data: Partial<Preview>) {
     setPreview((p) => p.map((x) => (x.id === id ? { ...x, ...data } : x)));
   }
+  if (!settings) return error ? <p role="alert" className="error">{error}</p> : <Skeleton page="students" />;
   const duplicates = duplicateFlags(rows, preview);
   const similar = similarNames(rows, preview);
   const fresh = preview.filter((row, i) => !duplicates[i] && !row.excluded);
@@ -429,9 +432,9 @@ export function Students() {
               .map((s) => (
                 <tr key={s._id}>
                   <td>
-                    <a href={`/ogrenciler/${s._id}`}>
+                    <Link href={`/ogrenciler/${s._id}`}>
                       {cleanName(s.fullName).toLocaleUpperCase("tr-TR")}
-                    </a>
+                    </Link>
                   </td>
                   <td>{s.birthYear}</td>
                   <td>

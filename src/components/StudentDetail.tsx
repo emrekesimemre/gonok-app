@@ -1,4 +1,5 @@
 'use client';
+import { Skeleton } from "./Loading";
 import { useEffect, useState } from 'react';
 import { cleanName } from '@/lib/bulkImport';
 import type { Student } from '@/lib/types';
@@ -8,7 +9,7 @@ type Detail={student:Student & {createdAt?:string};history:Score[];weeks:Week[]}
 export function StudentDetail({id}:{id:string}){
  const [data,setData]=useState<Detail|null>(null),[error,setError]=useState(''),[target,setTarget]=useState('10_ring'),[env,setEnv]=useState('indoor'),[selected,setSelected]=useState<number|null>(null);
  useEffect(()=>{fetch(`/api/students/${id}`).then(async r=>{const result=await r.json();if(!r.ok)throw new Error(result.error||'Öğrenci bulunamadı.');setData(result)}).catch(e=>setError(e.message))},[id]);
- if(!data)return <p>{error||'Yükleniyor…'}</p>;
+ if(!data)return error ? <p role="alert" className="error">{error}</p> : <Skeleton page="detail" />;
  const weekById=new Map(data.weeks.map(w=>[w._id,w]));
  const history=[...data.history].sort((a,b)=>(weekById.get(b.weekId)?.startDate||'').localeCompare(weekById.get(a.weekId)?.startDate||''));
  const points=history.filter(s=>s.status==='present'&&s.score!==null&&s.targetType===target&&weekById.get(s.weekId)?.environment===env).reverse();

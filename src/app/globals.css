@@ -813,7 +813,7 @@ td input.score {
   align-items: center;
 }
 .login-form form,
-.ios-hint {
+.install-hint {
   width: min(380px, 100%);
 }
 .login-form h1 {
@@ -840,9 +840,24 @@ td input.score {
   width: 100%;
   margin-top: 16px;
 }
-.ios-hint {
+.install-hint .hint-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.install-hint .btn-primary {
+  margin-top: 12px;
+  min-height: 44px;
+  white-space: normal;
+}
+.install-hint {
+  position: relative;
   margin-top: 16px;
-  padding: 12px;
+  padding: 14px 44px 14px 16px;
+  line-height: 1.5;
   background: white;
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
