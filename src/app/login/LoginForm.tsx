@@ -1,12 +1,13 @@
 "use client";
 import InstallHint from "./InstallHint";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 export default function LoginForm() {
   const [error, setError] = useState("");
   const router = useRouter();
   const [visible, setVisible] = useState(false);
+  const passwordRef = useRef<HTMLInputElement>(null);
   return (
     <>
       <form
@@ -40,9 +41,14 @@ export default function LoginForm() {
         <label htmlFor="password">Şifre</label>
         <div className="password-field">
           <input
+            ref={passwordRef}
             id="password"
             name="password"
             type={visible ? "text" : "password"}
+            inputMode="text"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             required
             autoComplete="current-password"
           />
@@ -50,7 +56,11 @@ export default function LoginForm() {
             type="button"
             className="btn-ghost"
             aria-label={visible ? "Şifreyi gizle" : "Şifreyi göster"}
-            onClick={() => setVisible(!visible)}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={(event) => {
+              setVisible(!visible);
+              if (event.detail > 0) passwordRef.current?.focus();
+            }}
           >
             {visible ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>

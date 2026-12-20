@@ -13,6 +13,10 @@
   animation: reveal 240ms ease-out 850ms forwards;
 }
 .splash > * { position:relative; }
+:global(body):has(:global(.login)) .splash {
+  pointer-events: none;
+}
+:global(body):has(:global(.login) input:focus) .splash,
 :global(body):has(:focus-visible) .splash {
   visibility: hidden;
 }

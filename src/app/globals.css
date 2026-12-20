@@ -828,6 +828,7 @@ td input.score {
 }
 .password-field input[type] {
   width: 100%;
+  font-size: 16px;
   padding-right: 46px;
 }
 .password-field button {
