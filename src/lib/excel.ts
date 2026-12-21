@@ -56,3 +56,48 @@ export async function resultsWorkbook(data: Data) {
   }
   return new Uint8Array(await workbook.xlsx.writeBuffer());
 }
+
+export async function standingsWorkbook(
+  report: import("./standings").Standings,
+) {
+  const workbook = new Workbook();
+  const sheet = workbook.addWorksheet(report.label, {
+    views: [{ state: "frozen", ySplit: 1 }],
+  });
+  sheet.columns = report.headers.map((header, i) => ({
+    header,
+    width: [10, 58, 14, 14, 14][i],
+  }));
+  sheet.getRow(1).eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF0E1D73" },
+    };
+  });
+  for (const g of report.groups) {
+    const title = sheet.addRow([
+      [g.category, g.heading, g.bow, g.target, g.environment].join(" · "),
+    ]);
+    sheet.mergeCells(title.number, 1, title.number, report.headers.length);
+    title.font = { bold: true, color: { argb: "FF0E1D73" } };
+    title.height = 24;
+    for (const r of g.rows) {
+      // Always pass a primitive string to ExcelJS, even for formula-like names.
+      const name = [String(r.fullName), r.solo && "(Tek sporcu)", r.badge]
+        .filter(Boolean)
+        .join("  ");
+      const row = sheet.addRow([
+        r.rank,
+        name,
+        r.attempts,
+        ...(report.all ? [r.average, r.best] : [r.total]),
+      ]);
+      if (report.all) row.getCell(4).numFmt = "0.0";
+      if (r.badge === "AYIN 1.Sİ")
+        row.getCell(2).font = { bold: true, color: { argb: "FF946800" } };
+    }
+  }
+  return new Uint8Array(await workbook.xlsx.writeBuffer());
+}

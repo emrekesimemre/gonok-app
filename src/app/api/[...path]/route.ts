@@ -4,6 +4,7 @@ import { getDb, ensureIndexes } from "@/lib/mongodb";
 import { COOKIE, MAX_AGE, checkPassword, createSession } from "@/lib/auth";
 import { settingsSchema, studentSchema, scoreSchema } from "@/lib/validation";
 import { resolveCategory } from "@/lib/categories";
+import { monthlyWins, standings, standingsIndex } from "@/lib/standings";
 import { weekFor } from "@/lib/dates";
 import { saveScore } from "@/lib/scoreWrite";
 import { loginWait } from "@/lib/loginAttempts";
@@ -241,9 +242,19 @@ async function handle(req: NextRequest, ctx: Ctx) {
       if (method === "GET") {
         const student = await students.findOne({ _id: id });
         if (!student) return fail("Öğrenci bulunamadı.", 404);
-        const history = await scores.find({ studentId: id }).toArray();
-        const allWeeks = await weeks.find().toArray();
-        return NextResponse.json({ student, history, weeks: allWeeks });
+        const [history, allWeeks, peers] = await Promise.all([
+          scores.find({ studentId: id }).toArray(),
+          weeks.find().toArray(),
+          students.find({ gender: student.gender }, { projection: { fullName: 1, gender: 1 } }).toArray(),
+        ]);
+        const attempts = await scores.find({
+          studentId: { $in: peers.map(p => p._id) },
+          status: "present",
+          categorySnapshot: { $in: [...new Set(history.map(s => s.categorySnapshot))] },
+        }).toArray();
+        const source = { settings, weeks: allWeeks, students: peers, scores: attempts };
+        const wins = monthlyWins(JSON.parse(JSON.stringify(source)), id.toHexString());
+        return NextResponse.json({ student, history, weeks: allWeeks, monthlyWins: wins });
       }
     }
     if (route === "scores" && (method === "POST" || method === "PUT")) {
@@ -328,14 +339,20 @@ async function handle(req: NextRequest, ctx: Ctx) {
       };
       if (path[2] === "report") return NextResponse.json(report);
 
-      const { resultsWorkbook } = await import("@/lib/excel");
+      const period = req.nextUrl.searchParams.get("period");
+      if (period !== null && !/^(all|[0-9]{4}-(0[1-9]|1[0-2]))$/.test(period))
+        return fail("Geçersiz dönem.");
+      const { resultsWorkbook, standingsWorkbook } = await import("@/lib/excel");
       // Serialize BSON identifiers exactly as in the poster's JSON response.
-      const file = await resultsWorkbook(JSON.parse(JSON.stringify(report)));
+      const source = JSON.parse(JSON.stringify(report));
+      const file = period
+        ? await standingsWorkbook(standings(standingsIndex(source), period))
+        : await resultsWorkbook(source);
       return new NextResponse(file, {
         headers: {
           "Content-Type":
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-          "Content-Disposition": `attachment; filename="gonok-${week.weekKey}-sonuclar.xlsx"`,
+          "Content-Disposition": `attachment; filename="gonok-${period ?? week.weekKey}-sonuclar.xlsx"`,
           "Cache-Control": "private, no-store",
         },
       });

@@ -298,3 +298,207 @@ test("Poster ve Excel cinsiyet etiketleri kategoriye göre eşleşir", () => {
     );
   }
 });
+
+import { monthlyWins, standings, standingsIndex } from "../src/lib/standings";
+import { weekFor } from "../src/lib/dates";
+import { standingsWorkbook } from "../src/lib/excel";
+import { Workbook } from "exceljs";
+
+function shot(
+  studentId: string,
+  weekId: string,
+  score: number | null,
+  overrides: Partial<Score> = {},
+): Score {
+  return {
+    studentId,
+    weekId,
+    score,
+    status: "present",
+    shotDate: null,
+    targetType: "10_ring",
+    categorySnapshot: "minik",
+    bowTypeSnapshot: "recurve",
+    ...overrides,
+  };
+}
+function sample(scores: Score[]): Parameters<typeof standingsIndex>[0] {
+  return {
+    settings: {
+      clubName: "Gönok",
+      categories: defaultCategories,
+      defaultEnvironment: "indoor",
+      maxScore: 300,
+      duplicateScorePolicy: "overwrite",
+    },
+    students: ["a", "b", "c"].map((_id) => ({
+      _id,
+      fullName: _id,
+      gender: "F",
+      birthYear: 2017,
+      active: true,
+      manualCategoryKey: null,
+      bowType: "recurve",
+    })),
+    weeks: [
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14",
+      "2026-12-21",
+      "2026-12-28",
+      "2027-01-04",
+    ].map((date, i) => ({
+      ...weekFor(date),
+      _id: String(i),
+      closed: false,
+      maxScore: 300,
+      environment: i === 5 ? "outdoor" : "indoor",
+    })),
+    scores,
+  };
+}
+
+test("Aylık toplam önceliklidir, sıfır sayılır, devamsızlık ve boş puan sayılmaz", () => {
+  const index = standingsIndex(
+    sample([
+      shot("a", "1", 150),
+      shot("a", "2", 150),
+      shot("a", "3", 0),
+      shot("a", "4", null, { status: "absent" }),
+      shot("b", "1", 290),
+      shot("b", "2", null),
+    ]),
+  );
+  const report = standings(index, "2026-12");
+  assert.deepEqual(report.headers, ["S.NO", "AD SOYAD", "ATIŞ", "TOPLAM"]);
+  assert.deepEqual(
+    report.groups[0].rows.map((r) => [r.id, r.total, r.count, r.average]),
+    [
+      ["a", 300, 3, 100],
+      ["b", 290, 1, 290],
+    ],
+  );
+  assert.equal(standings(index, "all").groups[0].rows[0].id, "b");
+});
+
+test("ATIŞ paydası yalnız puan girilmiş farklı haftaları sayar", () => {
+  const scores = [
+    shot("a", "1", 100),
+    shot("a", "2", 100),
+    shot("a", "3", 100),
+    shot("b", "3", 0),
+    shot("b", "4", 0),
+  ];
+  const attempts = () =>
+    standings(standingsIndex(sample(scores)), "2026-12").groups[0].rows[0]
+      .attempts;
+  assert.equal(attempts(), "3/4");
+  scores.push(shot("a", "0", 100, { shotDate: "2026-12-01" }));
+  assert.equal(attempts(), "4/5");
+});
+
+test("Ay sınırında atış tarihi öncelikli, tarihsiz kayıt hafta başlangıcına aittir", () => {
+  const index = standingsIndex(
+    sample([
+      shot("a", "0", 99, { shotDate: "2026-12-02" }),
+      shot("b", "0", 90),
+    ]),
+  );
+  assert.equal(standings(index, "2026-11").groups[0].rows[0].id, "b");
+  assert.equal(standings(index, "2026-12").groups[0].rows[0].id, "a");
+  assert.equal(standings(index, "all").count, 2);
+  assert.equal(standings(index, "2026-11").count, 1);
+  assert.equal(standings(index, "2026-12").count, 1);
+});
+
+test("Yaylar ayrı sıralanır, tek sporcu her alt grupta birincidir", () => {
+  const index = standingsIndex(
+    sample([
+      shot("a", "1", 100),
+      shot("b", "1", 200, { bowTypeSnapshot: "compound" }),
+    ]),
+  );
+  const { groups } = standings(index, "2026-12");
+  assert.deepEqual(groups.map((g) => g.bow).sort(), [
+    "Klasik Yay",
+    "Makaralı Yay",
+  ]);
+  assert.ok(
+    groups.every(
+      (g) => g.rows.length === 1 && g.rows[0].solo && g.rows[0].rank === 1,
+    ),
+  );
+});
+
+test("Tüm zamanlar hedef ve ortamı ayırır, atış ortalamasını ve en iyiyi gösterir", () => {
+  const index = standingsIndex(
+    sample([
+      shot("a", "1", 100),
+      shot("a", "2", 0),
+      shot("a", "3", null, { status: "absent" }),
+      shot("a", "4", 200, { targetType: "3_spot" }),
+      shot("a", "5", 250),
+    ]),
+  );
+  const report = standings(index, "all");
+  assert.deepEqual(report.headers, [
+    "S.NO",
+    "AD SOYAD",
+    "ATIŞ",
+    "ORT.",
+    "EN İYİ",
+  ]);
+  assert.deepEqual(
+    Object.fromEntries(
+      report.groups.map((g) => [g.target + g.environment, g.rows[0].average]),
+    ),
+    { "10HSalon": 50, "3'lüSalon": 200, "10HAçık Hava": 250 },
+  );
+  assert.ok(report.groups.every((g) => !g.rows[0].badge));
+});
+
+test("Yalnız tamamlanmış ay birinciliği madalya ve profil sayacına girer", () => {
+  const source = sample([shot("a", "0", 150), shot("a", "1", 100)]);
+  const index = standingsIndex(source);
+  const badge = (month: string) =>
+    standings(index, month, "2026-12").groups[0].rows[0].badge;
+  assert.equal(badge("2026-11"), "AYIN 1.Sİ");
+  assert.equal(badge("2026-12"), "LİDER");
+  assert.equal(monthlyWins(source, "a", "2026-12"), 1);
+});
+
+test("Eşit toplamda ortalama, eşit ortalamada katılım ve en iyi puan sıralamayı belirler", () => {
+  const index = standingsIndex(
+    sample([
+      shot("a", "1", 100),
+      shot("a", "2", 100),
+      shot("b", "1", 200),
+      shot("c", "1", 110),
+      shot("c", "2", 90),
+    ]),
+  );
+  assert.deepEqual(
+    standings(index, "2026-12").groups[0].rows.map((r) => r.id),
+    ["b", "c", "a"],
+  );
+  const tied = standingsIndex(
+    sample([shot("a", "1", 100), shot("b", "1", 90), shot("b", "2", 110)]),
+  );
+  assert.equal(standings(tied, "all").groups[0].rows[0].id, "b");
+});
+
+test("Excel formül benzeri adı metin, ortalamayı sayı olarak saklar", async () => {
+  const data = sample([shot("a", "1", 100), shot("a", "2", 101)]);
+  data.students[0].fullName = "=1+2";
+  for (const period of ["2026-12", "all"]) {
+    const workbook = new Workbook();
+    const bytes = await standingsWorkbook(
+      standings(standingsIndex(data), period),
+    );
+    await workbook.xlsx.load(bytes.buffer);
+    const sheet = workbook.worksheets[0];
+    assert.equal(sheet.getCell("B3").formula, undefined);
+    assert.match(sheet.getCell("B3").text, /^=1\+2/);
+    assert.equal(sheet.getCell("D3").value, period === "all" ? 100.5 : 201);
+  }
+});

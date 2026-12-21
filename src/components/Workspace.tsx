@@ -4,6 +4,7 @@ import { useEffect, useState, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { categoryChecks } from "@/lib/validation";
 import { useEntryToast, type EntryActions } from "./EntryToast";
+import { periodLabel, standings, standingsIndex } from "@/lib/standings";
 import { ReportPoster, posterPng } from "./ReportPoster";
 import { resolveCategory, type Category } from "@/lib/categories";
 import { ScoreDifference } from "./ScoreDifference";
@@ -835,6 +836,15 @@ export function Report({
   const [error, setError] = useState("");
   const router = useRouter();
   const [fit, setFit] = useState(true);
+  const [monthly, setMonthly] = useState(false);
+  const [selection, setSelection] = useState("");
+  const index = useMemo(
+    () => (monthly && data ? standingsIndex(data) : null),
+    [monthly, data],
+  );
+  const months = index ? [...index.months.keys()].sort().reverse() : [];
+  const period = selection || months[0] || "all";
+  const ranking = index ? standings(index, period) : null;
   const poster = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -853,26 +863,53 @@ export function Report({
     }
     void load();
   }, [weekKey]);
-  if (!data) return error ? <p role="alert">{error}</p> : <Skeleton page="report" />;
+  if (!data)
+    return error ? <p role="alert">{error}</p> : <Skeleton page="report" />;
+  const fileKey = ranking?.period ?? data.week.weekKey;
   return (
     <>
       <div className="pagehead">
         <div>
-          <p className="eyebrow">HAFTALIK SONUÇLAR</p>
+          <p className="eyebrow">
+            {monthly ? "DÖNEM SONUÇLARI" : "HAFTALIK SONUÇLAR"}
+          </p>
           <h1>Rapor</h1>
-          <select
-            aria-label="Rapor haftası"
-            value={data.week.weekKey}
-            onChange={(e) => router.push(`/hafta/${e.target.value}/rapor`)}
-          >
-            {[...data.weeks]
-              .sort((a, b) => b.weekKey.localeCompare(a.weekKey))
-              .map((w) => (
-                <option key={w._id} value={w.weekKey}>
-                  {w.weekKey} · {weekLabel(w.startDate, w.endDate)}
+          <div className="report-tabs" role="group" aria-label="Rapor türü">
+            <button aria-pressed={!monthly} onClick={() => setMonthly(false)}>
+              Haftalık
+            </button>
+            <button aria-pressed={monthly} onClick={() => setMonthly(true)}>
+              Aylık
+            </button>
+          </div>
+          {monthly ? (
+            <select
+              aria-label="Rapor dönemi"
+              value={period}
+              onChange={(e) => setSelection(e.target.value)}
+            >
+              {months.map((month) => (
+                <option key={month} value={month}>
+                  {periodLabel(month)}
                 </option>
               ))}
-          </select>
+              <option value="all">Tüm Zamanlar</option>
+            </select>
+          ) : (
+            <select
+              aria-label="Rapor haftası"
+              value={data.week.weekKey}
+              onChange={(e) => router.push(`/hafta/${e.target.value}/rapor`)}
+            >
+              {[...data.weeks]
+                .sort((a, b) => b.weekKey.localeCompare(a.weekKey))
+                .map((w) => (
+                  <option key={w._id} value={w.weekKey}>
+                    {w.weekKey} · {weekLabel(w.startDate, w.endDate)}
+                  </option>
+                ))}
+            </select>
+          )}
         </div>
         <div className="actions report-actions">
           <button
@@ -884,11 +921,13 @@ export function Report({
                 setBusy(true);
                 setError("");
                 const a = document.createElement("a");
-                a.download = `gonok-${data.week.weekKey}.png`;
+                a.download = `gonok-${fileKey}.png`;
                 a.href = await posterPng(poster.current);
                 a.click();
               } catch {
-                setError("PNG indirilemedi. Kulüp logosunun ve yazı tiplerinin yüklendiğini kontrol edip tekrar deneyin.");
+                setError(
+                  "PNG indirilemedi. Kulüp logosunun ve yazı tiplerinin yüklendiğini kontrol edip tekrar deneyin.",
+                );
               } finally {
                 setBusy(false);
               }
@@ -901,15 +940,11 @@ export function Report({
               try {
                 setError("");
                 const response = await fetch(
-                  `/api/weeks/${data.week.weekKey}/excel`,
+                  `/api/weeks/${data.week.weekKey}/excel${ranking ? `?period=${period}` : ""}`,
                 );
                 if (!response.ok) throw new Error();
                 const file = await response.blob();
-                download(
-                  file,
-                  `gonok-${data.week.weekKey}-sonuclar.xlsx`,
-                  file.type,
-                );
+                download(file, `gonok-${fileKey}-sonuclar.xlsx`, file.type);
               } catch {
                 setError("Excel dosyası indirilemedi. Lütfen tekrar deneyin.");
               }
@@ -927,7 +962,13 @@ export function Report({
           {error}
         </p>
       )}
-      <ReportPoster poster={poster} data={data} logo={logo} fit={fit} />
+      <ReportPoster
+        ranking={ranking}
+        poster={poster}
+        data={data}
+        logo={logo}
+        fit={fit}
+      />
     </>
   );
 }

@@ -1157,3 +1157,59 @@ td input.score {
   background: var(--brand);
   color: white;
 }
+
+.report-tabs {
+  display: flex;
+  gap: 16px;
+  margin: 8px 0 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.report-tabs button {
+  height: 34px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+}
+.report-tabs button[aria-pressed="true"] {
+  color: var(--brand);
+  font-weight: 600;
+  box-shadow: inset 0 -2px var(--brand);
+}
+.ranking-row > :nth-child(n+3) {
+  flex: 0 0 54px;
+  text-align: right;
+  white-space: nowrap;
+}
+.medal-badge {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 3px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ranking-row .medal-badge {
+  margin-left: 6px;
+  font-size: 11px;
+}
+.record-table small {
+  display: block;
+  color: var(--ink-secondary);
+}
+@media (max-width: 639.98px) {
+  .record-table :is(th,td), .history-table :is(th,td) {
+    padding: 10px 5px;
+    font-size: 12px;
+  }
+  .record-table small {
+    white-space: normal;
+    font-size: 11px;
+  }
+}
