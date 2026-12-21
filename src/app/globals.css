@@ -50,17 +50,17 @@ a {
   color: inherit;
   text-decoration: none;
 }
-.poster-container {
-  overflow: auto;
+.poster-frame {
+  margin-inline: auto;
+  overflow: hidden;
 }
 .poster {
-  width: 1080px;
-  min-width: 1080px;
-  margin-inline: auto;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   background: white;
   color: var(--ink-primary);
   font-family: var(--sans);
-  transform-origin: top left;
+  overflow-wrap: anywhere;
 }
 .posterhead {
   background: var(--brand);
@@ -74,15 +74,20 @@ a {
 .posterhead h1 {
   font-size: 54px;
 }
+.posterhead .whitespace-nowrap,
+.posterhead h2,
+.posterbody h3 span {
+  white-space: nowrap;
+}
 .posterhead h2 {
   font-size: 22px;
   letter-spacing: 0.07em;
 }
 .posterbody {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px;
-  padding: 35px 42px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 28px;
+  padding: 22px 42px;
 }
 .posterbody h2 {
   color: var(--brand);
@@ -94,11 +99,11 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   font-size: 18px;
   background: var(--bg-subtle);
-  padding: 9px;
-  margin-top: 20px;
+  padding: 6px 9px;
+  margin-top: 12px;
 }
 .posterbody h3 span {
   color: var(--ink-secondary);
@@ -106,40 +111,44 @@ a {
 }
 .posterbody h4 {
   color: var(--accent-blue);
-  padding: 8px;
+  padding: 5px 8px;
   border-top: 1px solid var(--border-strong);
 }
 .posterrow {
-  display: grid;
-  grid-template-columns: minmax(40px, max-content) minmax(0, 1fr) 48px 64px 58px;
-  gap: 8px;
+  display: flex;
+  gap: 7px;
   align-items: center;
-  padding: 9px 5px;
+  padding: 4px 5px;
+  min-height: 31px;
   border-bottom: 1px solid var(--border-subtle);
-  font-size: 13px;
+  font-size: 14px;
 }
 .posterrow > :first-child {
+  flex: 0 0 36px;
   white-space: nowrap;
 }
 .posterrow > :nth-child(2) {
   min-width: 0;
+  flex: 1;
 }
-.posterbody section + section h2 {
-  margin-top: 24px;
-}
-.posterrow strong {
-  overflow-wrap: anywhere;
-}
-.posterrow > :nth-child(3),
-.posterrow > :nth-child(4) {
+.posterrow > :nth-child(3) {
   text-align: right;
+  white-space: nowrap;
+}
+.posterrow .difference-slot:empty {
+  display: none;
+}
+.posterrow .difference-slot {
+  min-width: 0;
+  width: auto;
 }
 .poster-labels {
   color: var(--ink-muted);
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.04em;
-  padding-block: 6px;
+  padding-block: 3px;
+  min-height: 24px;
 }
 .target-badge {
   display: inline-flex;
@@ -191,7 +200,7 @@ a {
 .poster-brand .brandmark svg {
   width: 72px;
   height: 72px;
-  object-fit: contain;
+  object-fit: cover;
 }
 body {
   overflow-x: clip;
@@ -780,8 +789,9 @@ td input.score {
   width: 100%;
   max-height: 260px;
 }
-.fit .poster {
-  zoom: min(1, calc((100vw - 64px) / 1080px));
+.pagehead .report-actions {
+  flex-wrap: nowrap;
+  gap: 8px;
 }
 .login {
   display: grid;
@@ -972,74 +982,7 @@ td input.score {
     padding: 28px 20px;
     justify-content: flex-start;
   }
-  /* Keep mobile text at its actual size. WebKit can enlarge text inside
-     a zoomed poster without expanding the corresponding grid tracks. */
-  .fit .poster {
-    zoom: 1;
-    width: 100%;
-    min-width: 320px;
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
-  }
-  .fit .posterhead {
-    padding: 12px;
-    gap: 8px;
-    font-size: 10px;
-  }
-  .fit .poster-brand {
-    gap: 8px;
-  }
-  .fit .poster-brand :is(img, svg) {
-    width: 32px;
-    height: 32px;
-  }
-  .fit .posterhead h1 {
-    font-size: 24px;
-  }
-  .fit .posterhead h2 {
-    font-size: 14px;
-  }
-  .fit .posterbody {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    padding: 14px 8px;
-  }
-  .fit .posterbody h2 {
-    font-size: 20px;
-  }
-  .fit .posterbody h3 {
-    margin-top: 10px;
-    padding: 4px;
-    gap: 2px;
-    font-size: 16px;
-  }
-  .fit .posterbody h3 span {
-    font-size: 10px;
-  }
-  .fit .posterrow {
-    grid-template-columns: minmax(32px, max-content) minmax(0, 1fr) 32px;
-    gap: 4px 6px;
-    padding: 6px 1px;
-    font-size: 12px;
-  }
-  .fit .poster-labels {
-    font-size: 10px;
-    letter-spacing: normal;
-  }
-  .fit .difference-slot:empty {
-    display: none;
-  }
-  .fit .difference-slot:not(:empty) {
-    grid-column: 1 / 3;
-  }
-  .fit .posterrow em {
-    grid-column: 3;
-    justify-self: end;
-  }
-  .fit .poster footer {
-    padding: 10px;
-    font-size: 10px;
-  }
+
 }
 @media (max-width: 639.98px) {
   .empty-week {
@@ -1070,6 +1013,9 @@ td input.score {
   }
   .actions {
     gap: 8px;
+  }
+  .pagehead .report-actions {
+    width: 100%;
   }
   .pagehead .actions button {
     flex: auto;

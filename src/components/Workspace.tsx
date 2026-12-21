@@ -4,8 +4,7 @@ import { useEffect, useState, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { categoryChecks } from "@/lib/validation";
 import { useEntryToast, type EntryActions } from "./EntryToast";
-import { Brand } from "./Brand";
-import { toPng } from "html-to-image";
+import { ReportPoster, posterPng } from "./ReportPoster";
 import { resolveCategory, type Category } from "@/lib/categories";
 import { ScoreDifference } from "./ScoreDifference";
 
@@ -14,7 +13,6 @@ import { CalendarDays, Plus, FileImage } from "lucide-react";
 import { weekFor, todayIstanbul } from "@/lib/dates";
 import type { Student, Settings } from "@/lib/types";
 import {
-  reportGroups,
   weeklyComparison,
   categoryYears,
   type Week,
@@ -826,28 +824,6 @@ export function SettingsPage() {
     </div>
   );
 }
-async function posterPng(poster: HTMLElement) {
-  // Measure at the poster's natural width, independent of the preview zoom.
-  const host = document.createElement("div");
-  host.style.cssText = "position:fixed;top:0;right:100%;pointer-events:none";
-  host.setAttribute("aria-hidden", "true");
-  const copy = poster.cloneNode(true) as HTMLElement;
-  host.append(copy);
-  document.body.append(host);
-  try {
-    await document.fonts.ready;
-    await Promise.all(
-      Array.from(copy.querySelectorAll("img"), (img) => {
-        img.loading = "eager";
-        return img.decode();
-      }),
-    );
-    return await toPng(copy, { pixelRatio: 2, cacheBust: true });
-  } finally {
-    host.remove();
-  }
-}
-
 export function Report({
   weekKey,
   logo,
@@ -860,6 +836,7 @@ export function Report({
   const router = useRouter();
   const [fit, setFit] = useState(true);
   const poster = useRef<HTMLDivElement>(null);
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     async function load() {
       try {
@@ -877,12 +854,6 @@ export function Report({
     void load();
   }, [weekKey]);
   if (!data) return error ? <p role="alert">{error}</p> : <Skeleton page="report" />;
-  const groups = reportGroups(data);
-  const entries = groups.flatMap(({ ranks }) => [
-    ...ranks.recurve,
-    ...ranks.compound,
-  ]);
-  const pbCount = entries.filter((r) => r.comparison.pb).length;
   return (
     <>
       <div className="pagehead">
@@ -903,22 +874,23 @@ export function Report({
               ))}
           </select>
         </div>
-        <div className="actions">
+        <div className="actions report-actions">
           <button
             className="btn-primary"
+            disabled={busy}
             onClick={async () => {
               if (!poster.current) return;
               try {
+                setBusy(true);
                 setError("");
-                const url = await posterPng(poster.current);
                 const a = document.createElement("a");
                 a.download = `gonok-${data.week.weekKey}.png`;
-                a.href = url;
+                a.href = await posterPng(poster.current);
                 a.click();
               } catch {
-                setError(
-                  "PNG indirilemedi. Görsel ve yazı tiplerinin yüklendiğini kontrol edip tekrar deneyin.",
-                );
+                setError("PNG indirilemedi. Kulüp logosunun ve yazı tiplerinin yüklendiğini kontrol edip tekrar deneyin.");
+              } finally {
+                setBusy(false);
               }
             }}
           >
@@ -955,87 +927,7 @@ export function Report({
           {error}
         </p>
       )}
-      <div className={fit ? "poster-container fit" : "poster-container"}>
-        <div className="poster" ref={poster}>
-          <div className="posterhead">
-            <div className="poster-brand">
-              <Brand logo={logo} />
-              <div>
-                <h1>{data.settings.clubName.toLocaleUpperCase("tr-TR")}</h1>
-                <h2>HAFTALIK ATIŞ SONUÇLARI</h2>
-              </div>
-            </div>
-            <div>
-              {data.week.title}
-              <br />
-              {data.week.environment === "indoor"
-                ? "SALON"
-                : "AÇIK HAVA"} · {data.week.maxScore} TAVAN
-            </div>
-          </div>
-          <div className="posterbody">
-            {(["M", "F"] as const).map((gender) => (
-              <div key={gender}>
-                {groups
-                  .filter((group) => group.gender === gender)
-                  .map(({ cat, ranks, heading }, index, column) => {
-                    return (
-                      <section key={cat.key}>
-                        {column[index - 1]?.heading !== heading && <h2>{heading}</h2>}
-                        <h3>
-                          {cat.label.toLocaleUpperCase("tr-TR")}
-                          <span>
-                            {categoryYears(cat)} ·{" "}
-                            {cat.defaultTarget === "10_ring"
-                              ? "10 HALKALI"
-                              : "3'LÜ"}
-                          </span>
-                        </h3>
-                        <div className="posterrow poster-labels">
-                          <span>S.NO</span>
-                          <span>AD SOYAD</span>
-                          <span>PUAN</span>
-                        </div>
-                        {(["recurve", "compound"] as const).map((bow) => (
-                          <div key={bow}>
-                            {bow === "compound" && ranks[bow].length > 0 && (
-                              <h4>MAKARALI YAY</h4>
-                            )}
-                            {ranks[bow].map((r) => (
-                              <div className="posterrow" key={r._id}>
-                                <b>{r.rank}</b>
-                                <strong>
-                                  {r.fullName.toLocaleUpperCase("tr-TR")}
-                                  {r.targetType !== cat.defaultTarget && (
-                                    <small className="target-badge">
-                                      {r.targetType === "3_spot"
-                                        ? "3'lü"
-                                        : "10H"}
-                                    </small>
-                                  )}
-                                </strong>
-                                <b>{r.score}</b>
-                                <ScoreDifference comparison={r.comparison} />
-                                {r.comparison.pb && <em>REKOR</em>}
-                              </div>
-                            ))}
-                          </div>
-                        ))}
-                      </section>
-                    );
-                  })}
-              </div>
-            ))}
-          </div>
-          <footer>
-            {entries.length} KATILIM
-            {pbCount > 0 && ` · ${pbCount} YENİ REKOR`}
-            <span>
-              {data.settings.clubName} · {data.week.title}
-            </span>
-          </footer>
-        </div>
-      </div>
+      <ReportPoster poster={poster} data={data} logo={logo} fit={fit} />
     </>
   );
 }
