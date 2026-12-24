@@ -69,6 +69,21 @@ function SimilarWarning({ name }: { name?: string }) {
     </span>
   ) : null;
 }
+function pageNumbers(current: number, total: number): (number | "...")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages: (number | "...")[] = [1];
+  if (current > 3) pages.push("...");
+  for (
+    let p = Math.max(2, current - 1);
+    p <= Math.min(total - 1, current + 1);
+    p++
+  ) {
+    pages.push(p);
+  }
+  if (current < total - 2) pages.push("...");
+  pages.push(total);
+  return pages;
+}
 export function Students() {
   const { ask, notify, toast } = useEntryToast();
   const [deleting, setDeleting] = useState(false);
@@ -86,6 +101,8 @@ export function Students() {
     [error, setError] = useState("");
   const [importInfo, setImportInfo] = useState("");
   const [importing, setImporting] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   useEffect(() => {
     const panel = dialog.current;
     if (!importOpen || !panel) return;
@@ -187,6 +204,17 @@ export function Students() {
         [editing],
       )[0]
     : undefined;
+  const filtered = rows
+    .filter(
+      (s) =>
+        (inactive || s.active) &&
+        normalize(s.fullName).includes(normalize(search)),
+    )
+    .sort((a, b) => new Intl.Collator("tr").compare(a.fullName, b.fullName));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * pageSize;
+  const paged = filtered.slice(startIndex, startIndex + pageSize);
   async function saveImport() {
     setImporting(true);
     try {
@@ -430,16 +458,27 @@ export function Students() {
         <input
           placeholder="Öğrenci ara"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
         />
         <label>
           <input
             type="checkbox"
             checked={inactive}
-            onChange={(e) => setInactive(e.target.checked)}
+            onChange={(e) => {
+              setInactive(e.target.checked);
+              setPage(1);
+            }}
           />{" "}
           Pasifleri göster
         </label>
+        <span className="student-count">
+          Toplam <strong>{rows.length}</strong> öğrenci
+          {filtered.length !== rows.length &&
+            ` · ${filtered.length} gösteriliyor`}
+        </span>
       </div>
       <div className="panel tablewrap student-list">
         <table>
@@ -455,16 +494,14 @@ export function Students() {
             </tr>
           </thead>
           <tbody>
-            {rows
-              .filter(
-                (s) =>
-                  (inactive || s.active) &&
-                  normalize(s.fullName).includes(normalize(search)),
-              )
-              .sort((a, b) =>
-                new Intl.Collator("tr").compare(a.fullName, b.fullName),
-              )
-              .map((s) => (
+            {paged.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="empty-table">
+                  Eşleşen öğrenci bulunamadı.
+                </td>
+              </tr>
+            ) : (
+              paged.map((s) => (
                 <tr key={s._id}>
                   <td>
                     <Link href={`/ogrenciler/${s._id}`}>
@@ -522,10 +559,72 @@ export function Students() {
                     </button>
                   </td>
                 </tr>
-              ))}
+              ))
+            )}
           </tbody>
         </table>
       </div>
+      {filtered.length > 0 && (
+        <div className="pagination">
+          <span className="pagination-info">
+            {startIndex + 1}–{Math.min(startIndex + pageSize, filtered.length)}{" "}
+            / {filtered.length} öğrenci
+          </span>
+          <div className="pagination-actions">
+            <label className="pagination-size">
+              Sayfa başına
+              <select
+                aria-label="Sayfa başına öğrenci sayısı"
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+              >
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </label>
+            {totalPages > 1 && (
+              <div className="pagination-controls">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage(currentPage - 1)}
+                >
+                  Önceki
+                </button>
+                {pageNumbers(currentPage, totalPages).map((item, idx) =>
+                  item === "..." ? (
+                    <span key={`ellipsis-${idx}`} className="pagination-ellipsis">
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      className={item === currentPage ? "active" : undefined}
+                      aria-current={item === currentPage ? "page" : undefined}
+                      onClick={() => setPage(item)}
+                    >
+                      {item}
+                    </button>
+                  ),
+                )}
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage(currentPage + 1)}
+                >
+                  Sonraki
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       {editing && (
         <div className="modal-backdrop">
           <form

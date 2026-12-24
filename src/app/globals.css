@@ -1213,3 +1213,61 @@ td input.score {
     font-size: 11px;
   }
 }
+.student-count {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+.student-count strong {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+.empty-table {
+  text-align: center;
+  color: var(--ink-secondary);
+  padding: 28px 14px;
+}
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.pagination-info {
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+.pagination-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pagination-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+.pagination-size select {
+  width: auto;
+  min-width: 68px;
+}
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.pagination-controls button.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: white;
+}
+.pagination-ellipsis {
+  padding: 0 6px;
+  color: var(--ink-secondary);
+}
